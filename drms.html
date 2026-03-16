@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DRMS — Drug Misuse & Addiction Registry System</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050810;
+  --surface: #0c1220;
+  --surface2: #111a2e;
+  --surface3: #162038;
+  --border: #1a3060;
+  --border2: #243a6a;
+  --accent: #00cfff;
+  --accent2: #0088bb;
+  --green: #00e5a0;
+  --red: #ff3d6b;
+  --yellow: #ffc940;
+  --purple: #9b5de5;
+  --text: #dde8f5;
+  --text2: #7a93b8;
+  --text3: #3d5070;
+  --glow-b: rgba(0,207,255,0.15);
+  --glow-r: rgba(255,61,107,0.15);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ===== GLOBAL ===== */
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===== CINEMATIC BACKGROUND ===== */
+#bg-canvas {
+  position: fixed; inset: 0; z-index: 0;
+  pointer-events: none;
+}
+
+.bg-video-layer {
+  position: fixed; inset: 0; z-index: 0;
+  overflow: hidden; pointer-events: none;
+}
+.bg-video-layer::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(5,8,16,0.88) 0%,
+    rgba(5,8,16,0.75) 40%,
+    rgba(5,8,16,0.88) 100%
+  );
+  z-index: 2;
+}
+
+/* Animated pharma background using CSS */
+.pharma-bg {
+  position: fixed; inset: 0; z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.pharma-bg::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 900px 600px at 15% 25%, rgba(0,207,255,0.06) 0%, transparent 70%),
+    radial-gradient(ellipse 700px 500px at 85% 70%, rgba(155,93,229,0.05) 0%, transparent 70%),
+    radial-gradient(ellipse 500px 800px at 50% 100%, rgba(0,229,160,0.04) 0%, transparent 70%),
+    radial-gradient(ellipse 400px 300px at 70% 20%, rgba(255,61,107,0.04) 0%, transparent 70%);
+  animation: bgShift 20s ease-in-out infinite alternate;
+}
+@keyframes bgShift {
+  0% { opacity: 0.8; transform: scale(1) rotate(0deg); }
+  100% { opacity: 1; transform: scale(1.05) rotate(1deg); }
+}
+
+/* Floating molecules */
+.molecule {
+  position: fixed;
+  border-radius: 50%;
+  border: 1px solid;
+  animation: floatMol linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+@keyframes floatMol {
+  0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 0.3; }
+  100% { transform: translateY(-10vh) rotate(720deg); opacity: 0; }
+}
+
+/* DNA Helix lines */
+.helix-line {
+  position: fixed;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, rgba(0,207,255,0.15), transparent);
+  animation: helixPulse 4s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+@keyframes helixPulse {
+  0%, 100% { opacity: 0.3; transform: scaleY(1); }
+  50% { opacity: 0.7; transform: scaleY(1.1); }
+}
+
+/* Grid overlay */
+.grid-overlay {
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,207,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,207,255,0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+  z-index: 0;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 40%, transparent 100%);
+}
+
+/* Scanline effect */
+.scanlines {
+  position: fixed; inset: 0; z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(0,0,0,0.03) 3px,
+    rgba(0,0,0,0.03) 4px
+  );
+}
+
+/* ===== HEADER ===== */
+.header {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 200;
+  height: 62px;
+  background: rgba(5,8,16,0.85);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid rgba(0,207,255,0.12);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+}
+.header::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--green), transparent);
+  opacity: 0.5;
+}
+.logo {
+  display: flex; align-items: center; gap: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700; font-size: 13px; color: var(--accent);
+  letter-spacing: 2px;
+}
+.logo-icon {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, rgba(0,207,255,0.2), rgba(0,207,255,0.05));
+  border: 1px solid rgba(0,207,255,0.35);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  box-shadow: 0 0 15px rgba(0,207,255,0.2), inset 0 0 10px rgba(0,207,255,0.05);
+  position: relative;
+  overflow: hidden;
+}
+.logo-icon::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+  border-radius: 10px;
+}
+.logo-text { display: flex; flex-direction: column; gap: 1px; }
+.logo-main { font-size: 14px; color: var(--accent); letter-spacing: 3px; }
+.logo-sub { font-size: 9px; color: var(--text2); letter-spacing: 1px; font-weight: 400; }
+
+/* Step indicators */
+.steps-nav { display: flex; align-items: center; gap: 6px; }
+.step-item {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  transition: all 0.3s;
+}
+.step-item.active { color: var(--accent); }
+.step-item.done { color: var(--green); }
+.step-dot {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 1px solid var(--text3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700;
+  transition: all 0.3s;
+}
+.step-item.active .step-dot {
+  border-color: var(--accent);
+  background: rgba(0,207,255,0.15);
+  color: var(--accent);
+  box-shadow: 0 0 10px rgba(0,207,255,0.3);
+}
+.step-item.done .step-dot {
+  border-color: var(--green);
+  background: rgba(0,229,160,0.15);
+  color: var(--green);
+}
+.step-connector { width: 20px; height: 1px; background: var(--border); }
+.step-item.done + .step-connector { background: var(--green); opacity: 0.5; }
+
+/* Right header */
+.header-right { display: flex; align-items: center; gap: 12px; }
+.status-badge {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px;
+  background: rgba(0,229,160,0.08);
+  border: 1px solid rgba(0,229,160,0.2);
+  border-radius: 20px;
+  font-size: 11px; color: var(--green);
+  font-family: 'JetBrains Mono', monospace;
+}
+.pulse-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  animation: pulseDot 2s ease-in-out infinite;
+  box-shadow: 0 0 6px var(--green);
+}
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.7); }
+}
+
+/* ===== MAIN ===== */
+.main {
+  padding-top: 80px; min-height: 100vh;
+  display: flex; align-items: flex-start; justify-content: center;
+  position: relative; z-index: 10;
+}
+.container { width: 100%; max-width: 600px; padding: 20px 16px 60px; }
+
+/* ===== CARD ===== */
+.card {
+  background: rgba(12,18,32,0.9);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow:
+    0 40px 80px rgba(0,0,0,0.6),
+    0 0 40px rgba(0,207,255,0.04),
+    inset 0 1px 0 rgba(255,255,255,0.05);
+  animation: cardIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  backdrop-filter: blur(20px);
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(30px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.card-header {
+  padding: 26px 28px 20px;
+  background: linear-gradient(180deg, var(--surface2) 0%, rgba(12,18,32,0.5) 100%);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+.card-header::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--green), var(--purple));
+  opacity: 0.6;
+}
+.card-header::after {
+  content: '';
+  position: absolute; top: -50px; right: -50px;
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,207,255,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+.phase-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; color: var(--accent);
+  letter-spacing: 3px; text-transform: uppercase;
+  margin-bottom: 8px;
+  display: flex; align-items: center; gap: 8px;
+}
+.phase-tag::before {
+  content: ''; width: 20px; height: 1px;
+  background: var(--accent); opacity: 0.6;
+}
+.card-title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.card-sub { font-size: 13px; color: var(--text2); }
+.card-body { padding: 26px 28px; }
+
+/* ===== AUTH TOGGLE ===== */
+.auth-toggle {
+  display: flex; background: rgba(5,8,16,0.8);
+  border-radius: 12px; padding: 4px; margin-bottom: 24px;
+  border: 1px solid var(--border); gap: 4px;
+}
+.toggle-btn {
+  flex: 1; padding: 10px; border: none;
+  background: transparent; color: var(--text2);
+  cursor: pointer; border-radius: 9px;
+  font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600;
+  transition: all 0.25s; letter-spacing: 0.5px;
+}
+.toggle-btn.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #000;
+  box-shadow: 0 4px 15px rgba(0,207,255,0.3);
+}
+
+/* ===== FORM FIELDS ===== */
+.field { margin-bottom: 18px; }
+.field label {
+  display: block; font-size: 11px; font-weight: 700;
+  color: var(--text2); letter-spacing: 1px;
+  margin-bottom: 7px; text-transform: uppercase;
+}
+.req { color: var(--red); }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 12px 16px;
+  background: rgba(5,8,16,0.7);
+  border: 1px solid var(--border);
+  border-radius: 11px; color: var(--text);
+  font-family: 'Outfit', sans-serif; font-size: 14px;
+  outline: none; transition: all 0.2s;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0,207,255,0.1), 0 0 20px rgba(0,207,255,0.05);
+  background: rgba(0,207,255,0.03);
+}
+.field input::placeholder { color: var(--text3); }
+.field select option { background: var(--surface2); color: var(--text); }
+.field textarea { resize: vertical; min-height: 80px; }
+.err-msg { font-size: 11px; color: var(--red); margin-top: 5px; display: none; }
+.has-error .err-msg { display: block; }
+.has-error input, .has-error select { border-color: var(--red) !important; }
+
+/* CNIC */
+.cnic-wrap { position: relative; }
+.cnic-badge {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  font-size: 11px; font-family: 'JetBrains Mono', monospace;
+  color: var(--text3); pointer-events: none;
+  transition: color 0.2s;
+}
+.cnic-badge.valid { color: var(--green); }
+
+/* ===== BUTTONS ===== */
+.btn {
+  width: 100%; padding: 14px; border: none; border-radius: 12px;
+  font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px;
+  position: relative; overflow: hidden;
+}
+.btn::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 100%);
+  pointer-events: none;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #000;
+  box-shadow: 0 6px 25px rgba(0,207,255,0.3);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,207,255,0.4); }
+.btn-secondary {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text2); margin-top: 10px;
+}
+.btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+.btn-danger {
+  background: linear-gradient(135deg, var(--red), #cc0040);
+  color: #fff;
+  box-shadow: 0 6px 25px rgba(255,61,107,0.3);
+}
+.btn-danger:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(255,61,107,0.4); }
+
+/* ===== ALERTS ===== */
+.alert {
+  padding: 12px 16px; border-radius: 10px; font-size: 13px;
+  margin-bottom: 14px; display: flex; gap: 8px; align-items: flex-start;
+  animation: alertIn 0.3s ease;
+}
+@keyframes alertIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+.alert-warn { background: rgba(255,201,64,0.08); border: 1px solid rgba(255,201,64,0.2); color: var(--yellow); }
+.alert-danger { background: rgba(255,61,107,0.08); border: 1px solid rgba(255,61,107,0.2); color: var(--red); }
+.alert-success { background: rgba(0,229,160,0.08); border: 1px solid rgba(0,229,160,0.2); color: var(--green); }
+.alert-info { background: rgba(0,207,255,0.06); border: 1px solid rgba(0,207,255,0.2); color: var(--accent); }
+
+/* ===== DIVIDER ===== */
+.divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.divider span { font-size: 11px; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+
+/* ===== GRID ===== */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+/* ===== USER BAR ===== */
+.user-bar {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 16px; margin-bottom: 20px;
+}
+.user-avatar {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 15px; color: #000;
+  box-shadow: 0 4px 12px rgba(0,207,255,0.25);
+}
+.user-name { font-weight: 600; font-size: 14px; color: var(--text); }
+.user-role { font-size: 11px; color: var(--text2); }
+.spacer { flex: 1; }
+.logout-btn {
+  font-size: 12px; color: var(--text2); cursor: pointer;
+  padding: 6px 12px; border: 1px solid var(--border);
+  border-radius: 8px; background: none;
+  font-family: 'Outfit', sans-serif; transition: all 0.2s;
+}
+.logout-btn:hover { border-color: var(--red); color: var(--red); }
+
+/* ===== PROGRESS BAR ===== */
+.progress-wrap { margin-bottom: 22px; }
+.progress-labels { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.progress-labels span { font-size: 11px; color: var(--text2); font-family: 'JetBrains Mono', monospace; }
+.progress-track {
+  height: 4px; background: var(--border); border-radius: 4px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--green));
+  border-radius: 4px; transition: width 0.4s ease;
+  box-shadow: 0 0 8px rgba(0,207,255,0.4);
+}
+
+/* ===== AI PANEL ===== */
+.ai-panel {
+  background: linear-gradient(135deg, rgba(155,93,229,0.07), rgba(155,93,229,0.03));
+  border: 1px solid rgba(155,93,229,0.2);
+  border-radius: 14px; padding: 18px; margin-bottom: 22px;
+  position: relative; overflow: hidden;
+}
+.ai-panel::before {
+  content: 'AI';
+  position: absolute; top: -10px; right: -5px;
+  font-size: 80px; font-weight: 900; color: rgba(155,93,229,0.04);
+  font-family: 'JetBrains Mono', monospace;
+  pointer-events: none;
+}
+.ai-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.ai-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--purple);
+  box-shadow: 0 0 10px var(--purple); animation: pulseDot 2s infinite;
+}
+.ai-title { font-size: 12px; font-weight: 700; color: #c084fc; font-family: 'JetBrains Mono', monospace; letter-spacing: 1px; }
+.ai-result { font-size: 13px; color: var(--text); line-height: 1.7; min-height: 44px; }
+.ai-result .hl { color: var(--red); font-weight: 700; }
+.ai-result .ok { color: var(--green); font-weight: 700; }
+.ai-result .warn { color: var(--yellow); font-weight: 700; }
+
+/* ===== AUTOCOMPLETE ===== */
+.ac-wrap { position: relative; }
+.ac-list {
+  position: absolute; top: 100%; left: 0; right: 0;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-top: none; border-radius: 0 0 12px 12px;
+  max-height: 240px; overflow-y: auto; z-index: 100; display: none;
+  scrollbar-width: thin; scrollbar-color: var(--border2) transparent;
+}
+.ac-list.show { display: block; }
+.ac-item {
+  padding: 11px 16px; cursor: pointer; font-size: 13px;
+  border-bottom: 1px solid rgba(26,48,96,0.4); transition: background 0.15s;
+}
+.ac-item:last-child { border-bottom: none; }
+.ac-item:hover, .ac-item.sel { background: rgba(0,207,255,0.07); color: var(--accent); }
+.ac-item small { display: block; font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+/* ===== SECTION LABEL ===== */
+.section-label {
+  font-size: 11px; color: var(--text2); text-transform: uppercase;
+  letter-spacing: 1.5px; font-weight: 700; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ===== FILE UPLOAD ===== */
+.file-zone {
+  border: 2px dashed var(--border2); border-radius: 14px;
+  padding: 28px; text-align: center; cursor: pointer;
+  transition: all 0.2s; position: relative; overflow: hidden;
+  background: rgba(0,207,255,0.01);
+}
+.file-zone:hover { border-color: var(--accent); background: rgba(0,207,255,0.04); }
+.file-zone.uploaded { border-color: var(--green); background: rgba(0,229,160,0.04); border-style: solid; }
+.file-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-icon { font-size: 32px; margin-bottom: 10px; }
+.file-label { font-size: 13px; color: var(--text2); }
+.file-label strong { color: var(--accent); }
+.file-name { font-size: 12px; color: var(--green); margin-top: 8px; font-family: 'JetBrains Mono', monospace; }
+
+/* ===== RX PREVIEW ===== */
+.rx-preview {
+  background: rgba(5,8,16,0.8); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px; margin-top: 16px;
+}
+
+/* ===== BACK LINK ===== */
+.back-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--text2); cursor: pointer;
+  margin-bottom: 20px; transition: color 0.2s;
+}
+.back-link:hover { color: var(--accent); }
+
+/* ===== BADGES ===== */
+.badge {
+  display: inline-block; padding: 2px 9px; border-radius: 20px;
+  font-size: 11px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+}
+.badge-low { background: rgba(0,229,160,0.12); color: var(--green); }
+.badge-med { background: rgba(255,201,64,0.12); color: var(--yellow); }
+.badge-high { background: rgba(255,61,107,0.12); color: var(--red); }
+.badge-misuse { background: rgba(255,61,107,0.2); color: var(--red); border: 1px solid rgba(255,61,107,0.3); }
+.badge-normal { background: rgba(0,229,160,0.1); color: var(--green); }
+.badge-addiction { background: rgba(255,201,64,0.12); color: var(--yellow); }
+
+/* ===== STATS GRID ===== */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px; }
+.stat-card {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 18px; position: relative; overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); }
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.stat-card.info::before { background: linear-gradient(90deg, var(--accent), transparent); }
+.stat-card.danger::before { background: linear-gradient(90deg, var(--red), transparent); }
+.stat-card.warn::before { background: linear-gradient(90deg, var(--yellow), transparent); }
+.stat-card.purple::before { background: linear-gradient(90deg, var(--purple), transparent); }
+.stat-num { font-size: 30px; font-weight: 800; font-family: 'JetBrains Mono', monospace; line-height: 1; }
+.stat-card.info .stat-num { color: var(--accent); }
+.stat-card.danger .stat-num { color: var(--red); }
+.stat-card.warn .stat-num { color: var(--yellow); }
+.stat-card.purple .stat-num { color: var(--purple); }
+.stat-label { font-size: 11px; color: var(--text2); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-glow {
+  position: absolute; bottom: -20px; right: -20px;
+  width: 80px; height: 80px; border-radius: 50%; opacity: 0.1;
+}
+.stat-card.info .stat-glow { background: var(--accent); }
+.stat-card.danger .stat-glow { background: var(--red); }
+.stat-card.warn .stat-glow { background: var(--yellow); }
+.stat-card.purple .stat-glow { background: var(--purple); }
+
+/* ===== TABS ===== */
+.nav-tabs {
+  display: flex; gap: 0; border-bottom: 1px solid var(--border);
+  margin-bottom: 20px; overflow-x: auto; scrollbar-width: none;
+}
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tab {
+  padding: 10px 15px; font-size: 12px; font-weight: 600;
+  color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent;
+  transition: all 0.2s; margin-bottom: -1px; white-space: nowrap;
+}
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.nav-tab:hover:not(.active) { color: var(--text); }
+
+/* ===== TABLES ===== */
+.table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+.med-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.med-table th {
+  font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px;
+  padding: 10px 12px; text-align: left;
+  background: var(--surface2); border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.med-table td {
+  padding: 11px 12px; border-bottom: 1px solid rgba(26,48,96,0.3);
+  vertical-align: top;
+}
+.med-table tbody tr:last-child td { border-bottom: none; }
+.med-table tbody tr:hover td { background: rgba(0,207,255,0.025); }
+
+/* ===== RISK TAGS ===== */
+.rtag {
+  display: inline-block; padding: 2px 8px; border-radius: 20px;
+  font-size: 10px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+}
+.rtag.high { background: rgba(255,61,107,0.15); color: var(--red); }
+.rtag.medium { background: rgba(255,201,64,0.12); color: var(--yellow); }
+.rtag.low { background: rgba(0,229,160,0.1); color: var(--green); }
+
+/* ===== SEARCH BAR ===== */
+.search-input {
+  flex: 1; padding: 10px 14px;
+  background: rgba(5,8,16,0.8); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text);
+  font-family: 'Outfit', sans-serif; font-size: 13px; outline: none;
+  transition: border-color 0.2s;
+}
+.search-input:focus { border-color: var(--accent); }
+.search-input::placeholder { color: var(--text3); }
+
+/* ===== SPINNER ===== */
+.spinner {
+  display: inline-block; width: 14px; height: 14px;
+  border: 2px solid rgba(155,93,229,0.3); border-top-color: var(--purple);
+  border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle;
+  margin-right: 6px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== PHASE PAGES ===== */
+.phase { display: none; }
+.phase.active { display: block; }
+
+/* ===== DEMO HINT ===== */
+.demo-hint {
+  font-size: 12px; color: var(--text2); margin-top: 14px; text-align: center;
+  padding: 10px; background: rgba(0,207,255,0.04); border-radius: 8px;
+  border: 1px solid rgba(0,207,255,0.1);
+}
+.demo-hint code { font-family: 'JetBrains Mono', monospace; color: var(--accent); }
+
+/* ===== CHART BARS ===== */
+.chart-bar-wrap { margin-bottom: 20px; }
+.chart-bar-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.chart-bar-label { width: 80px; font-size: 11px; color: var(--text2); text-align: right; flex-shrink: 0; }
+.chart-bar-track { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.chart-bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+.chart-bar-val { width: 30px; font-size: 11px; color: var(--text2); font-family: 'JetBrains Mono', monospace; }
+
+/* ===== NOTIFICATION TOAST ===== */
+#toast {
+  position: fixed; top: 80px; right: 20px; z-index: 500;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 18px;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; color: var(--text);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  transform: translateX(120%); transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  max-width: 300px;
+}
+#toast.show { transform: translateX(0); }
+#toast-icon { font-size: 18px; }
+
+/* ===== FULLSCREEN SPLASH ===== */
+#splash {
+  position: fixed; inset: 0; z-index: 999;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 20px;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+#splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash-logo { font-size: 40px; margin-bottom: 4px; animation: logoFloat 2s ease-in-out infinite; }
+@keyframes logoFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.splash-title {
+  font-family: 'JetBrains Mono', monospace; font-size: 22px;
+  font-weight: 700; color: var(--accent); letter-spacing: 4px;
+  text-shadow: 0 0 30px rgba(0,207,255,0.5);
+}
+.splash-sub { font-size: 13px; color: var(--text2); letter-spacing: 2px; text-transform: uppercase; }
+.splash-bar {
+  width: 200px; height: 3px; background: var(--border);
+  border-radius: 3px; overflow: hidden; margin-top: 8px;
+}
+.splash-bar-fill {
+  height: 100%; width: 0;
+  background: linear-gradient(90deg, var(--accent), var(--green));
+  border-radius: 3px; animation: splashLoad 1.5s ease forwards;
+}
+@keyframes splashLoad { to { width: 100%; } }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 480px) {
+  .g2 { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .card-header, .card-body { padding: 20px; }
+  .header { padding: 0 14px; }
+}
+
+/* ===== DEMO VIDEO FRAMES ===== */
+.pharma-media-strip {
+  display: flex; gap: 8px; margin-bottom: 20px; overflow: hidden;
+  border-radius: 12px; height: 70px;
+}
+.media-frame {
+  flex: 1; border-radius: 10px; overflow: hidden;
+  position: relative; background: var(--surface2);
+  border: 1px solid var(--border);
+}
+.media-frame img {
+  width: 100%; height: 100%; object-fit: cover; opacity: 0.7;
+  transition: opacity 0.3s;
+}
+.media-frame:hover img { opacity: 1; }
+.media-frame-label {
+  position: absolute; bottom: 4px; left: 6px; right: 6px;
+  font-size: 9px; color: var(--accent); font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 1px; text-transform: uppercase;
+}
+
+/* ===== ANALYTICS MINI CHART ===== */
+.mini-chart-wrap { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+.mini-chart-title { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; font-family: 'JetBrains Mono', monospace; }
+.bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 60px; }
+.bar-col { flex: 1; border-radius: 4px 4px 0 0; position: relative; min-height: 4px; transition: height 0.6s ease; }
+.bar-col:hover::after {
+  content: attr(data-val);
+  position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+  font-size: 10px; color: var(--text); background: var(--surface2);
+  padding: 2px 6px; border-radius: 4px; white-space: nowrap;
+}
+</style>
+</head>
+<body>
+
+<!-- ===== SPLASH SCREEN ===== -->
+<div id="splash">
+  <div class="splash-logo">💊</div>
+  <div class="splash-title">DRMS</div>
+  <div class="splash-sub">Drug Misuse & Addiction Registry System</div>
+  <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+  <div style="font-size:12px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:4px">Initializing secure portal...</div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div id="toast"><span id="toast-icon">✅</span><span id="toast-msg">Done</span></div>
+
+<!-- ===== PHARMA BACKGROUND ===== -->
+<div class="pharma-bg"></div>
+<div class="grid-overlay"></div>
+<div class="scanlines"></div>
+
+<!-- Dynamic floating molecules injected by JS -->
+
+<!-- ===== HEADER ===== -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">💊</div>
+    <div class="logo-text">
+      <div class="logo-main">DRMS</div>
+      <div class="logo-sub">Drug Registry System</div>
+    </div>
+  </div>
+
+  <div class="steps-nav" id="stepsNav">
+    <div class="step-item active" id="step1"><div class="step-dot">1</div><span>Auth</span></div>
+    <div class="step-connector"></div>
+    <div class="step-item" id="step2"><div class="step-dot">2</div><span>Patient</span></div>
+    <div class="step-connector"></div>
+    <div class="step-item" id="step3"><div class="step-dot">3</div><span>Rx</span></div>
+    <div class="step-connector"></div>
+    <div class="step-item" id="step4"><div class="step-dot">4</div><span>Dashboard</span></div>
+  </div>
+
+  <div class="header-right">
+    <div class="status-badge">
+      <div class="pulse-dot"></div>
+      SYSTEM ONLINE
+    </div>
+  </div>
+</header>
+
+<!-- ===== MAIN ===== -->
+<main class="main">
+<div class="container">
+
+<!-- ========== PHASE 1: AUTH ========== -->
+<div class="phase active" id="phase1">
+  <div class="card">
+    <div class="card-header">
+      <div class="phase-tag">Phase 01 — Authentication</div>
+      <div class="card-title">Drug Misuse & Addiction Registry</div>
+      <div class="card-sub">Secure portal for healthcare professionals · Pakistan</div>
+    </div>
+    <div class="card-body">
+
+      <!-- Pharma visual strip -->
+      <div class="pharma-media-strip">
+        <div class="media-frame">
+          <img src="https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=200&h=80&fit=crop&auto=format" alt="Lab">
+          <div class="media-frame-label">Lab</div>
+        </div>
+        <div class="media-frame">
+          <img src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200&h=80&fit=crop&auto=format" alt="Medicine">
+          <div class="media-frame-label">Medicines</div>
+        </div>
+        <div class="media-frame">
+          <img src="https://images.unsplash.com/photo-1559757175-0eb30cd8c063?w=200&h=80&fit=crop&auto=format" alt="Hospital">
+          <div class="media-frame-label">Hospital</div>
+        </div>
+        <div class="media-frame">
+          <img src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=200&h=80&fit=crop&auto=format" alt="Research">
+          <div class="media-frame-label">Research</div>
+        </div>
+      </div>
+
+      <div class="auth-toggle">
+        <button class="toggle-btn active" id="loginTab" onclick="switchAuth('login')">🔐 Login</button>
+        <button class="toggle-btn" id="signupTab" onclick="switchAuth('signup')">📝 Sign Up</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="loginForm">
+        <div class="field" id="f-email-login">
+          <label>Email Address <span class="req">*</span></label>
+          <input type="email" id="loginEmail" placeholder="doctor@hospital.gov.pk">
+          <div class="err-msg">Please enter a valid email</div>
+        </div>
+        <div class="field" id="f-pass-login">
+          <label>Password <span class="req">*</span></label>
+          <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+          <div class="err-msg">Password is required</div>
+        </div>
+        <div id="loginError" class="alert alert-danger" style="display:none">⚠️ Invalid credentials. Please try again.</div>
+        <button class="btn btn-primary" onclick="doLogin()">🔓 Login to Portal</button>
+        <div class="divider"><span>OR</span></div>
+        <button class="btn btn-secondary" onclick="switchAuth('signup')">Create New Account →</button>
+        <div class="demo-hint">Demo: <code>demo@drms.pk</code> / <code>demo1234</code></div>
+      </div>
+
+      <!-- SIGNUP FORM -->
+      <div id="signupForm" style="display:none">
+        <div class="g2">
+          <div class="field" id="f-fname">
+            <label>First Name <span class="req">*</span></label>
+            <input type="text" id="signupFname" placeholder="Muhammad">
+            <div class="err-msg">Required</div>
+          </div>
+          <div class="field" id="f-lname">
+            <label>Last Name <span class="req">*</span></label>
+            <input type="text" id="signupLname" placeholder="Ali">
+            <div class="err-msg">Required</div>
+          </div>
+        </div>
+        <div class="field" id="f-semail">
+          <label>Email Address <span class="req">*</span></label>
+          <input type="email" id="signupEmail" placeholder="doctor@hospital.gov.pk">
+          <div class="err-msg">Enter a valid email</div>
+        </div>
+        <div class="field" id="f-role">
+          <label>Role <span class="req">*</span></label>
+          <select id="signupRole">
+            <option value="">— Select Role —</option>
+            <option>Doctor</option><option>Pharmacist</option><option>Nurse</option>
+            <option>Health Inspector</option><option>Data Officer</option>
+          </select>
+          <div class="err-msg">Select a role</div>
+        </div>
+        <div class="field" id="f-spass">
+          <label>Password <span class="req">*</span></label>
+          <input type="password" id="signupPass" placeholder="Min. 8 characters">
+          <div class="err-msg">Min. 8 characters required</div>
+        </div>
+        <div id="signupSuccess" class="alert alert-success" style="display:none">✅ Account created! Redirecting to login…</div>
+        <button class="btn btn-primary" onclick="doSignup()">🚀 Create Account</button>
+        <button class="btn btn-secondary" onclick="switchAuth('login')">← Back to Login</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ========== PHASE 2: PATIENT + MEDICINE ========== -->
+<div class="phase" id="phase2">
+  <div class="card">
+    <div class="card-header">
+      <div class="phase-tag">Phase 02 — Patient Registration</div>
+      <div class="card-title">Register Drug Case</div>
+      <div class="card-sub">Fill all required fields — CNIC is mandatory</div>
+    </div>
+    <div class="card-body">
+
+      <div class="user-bar">
+        <div class="user-avatar" id="userAvatar">D</div>
+        <div>
+          <div class="user-name" id="userNameDisplay">Dr. User</div>
+          <div class="user-role" id="userRoleDisplay">Doctor</div>
+        </div>
+        <div class="spacer"></div>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-labels">
+          <span>Form Completion</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="formProgress" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- AI MEDICINE CHECKER -->
+      <div class="section-label">🤖 AI Medicine Intelligence</div>
+      <div class="ai-panel">
+        <div class="ai-header">
+          <div class="ai-dot"></div>
+          <div class="ai-title">AI Drug Analysis — 200 Medicines Loaded</div>
+        </div>
+        <div class="ac-wrap">
+          <input class="search-input" id="aiMedSearch"
+            placeholder="Type medicine name for instant risk analysis…"
+            oninput="aiSearch(this.value)" onkeydown="acKeyNav(event)" autocomplete="off"
+            style="width:100%">
+          <div class="ac-list" id="acList"></div>
+        </div>
+        <div class="ai-result" id="aiResult" style="margin-top:14px;color:var(--text2);font-size:12px">
+          <span style="color:var(--text3)">▸ Start typing a medicine name above to get instant AI analysis.</span>
+        </div>
+      </div>
+
+      <!-- PATIENT INFO -->
+      <div class="section-label">👤 Patient Information</div>
+      <div class="g2">
+        <div class="field" id="f-pname">
+          <label>Patient Name <span class="req">*</span></label>
+          <input type="text" id="patientName" placeholder="Full Name" oninput="updateProgress()">
+          <div class="err-msg">Required</div>
+        </div>
+        <div class="field" id="f-page">
+          <label>Age <span class="req">*</span></label>
+          <input type="number" id="patientAge" placeholder="Years" min="1" max="120" oninput="updateProgress()">
+          <div class="err-msg">Required</div>
+        </div>
+      </div>
+      <div class="field" id="f-cnic">
+        <label>CNIC Number <span class="req">*</span></label>
+        <div class="cnic-wrap">
+          <input type="text" id="cnicField" placeholder="XXXXX-XXXXXXX-X" maxlength="15"
+            style="font-family:'JetBrains Mono',monospace;letter-spacing:1.5px;padding-right:140px"
+            oninput="formatCNIC(this);updateProgress()">
+          <span class="cnic-badge" id="cnicBadge">XXXXX-XXXXXXX-X</span>
+        </div>
+        <div class="err-msg">Valid CNIC required (e.g. 35202-1234567-1)</div>
+      </div>
+      <div class="g2">
+        <div class="field" id="f-gender">
+          <label>Gender <span class="req">*</span></label>
+          <select id="patientGender" onchange="updateProgress()">
+            <option value="">— Select —</option>
+            <option>Male</option><option>Female</option><option>Other</option>
+          </select>
+          <div class="err-msg">Required</div>
+        </div>
+        <div class="field" id="f-city">
+          <label>City <span class="req">*</span></label>
+          <input type="text" id="patientCity" placeholder="Lahore" oninput="updateProgress()">
+          <div class="err-msg">Required</div>
+        </div>
+      </div>
+
+      <!-- MEDICINE INFO -->
+      <div class="section-label">💊 Prescribed Medicine</div>
+      <div class="field" id="f-mname">
+        <label>Medicine Name <span class="req">*</span></label>
+        <input type="text" id="medName" placeholder="e.g. Tramadol, Alprazolam"
+          oninput="updateProgress();syncMedName(this.value)">
+        <div class="err-msg">Required</div>
+      </div>
+      <div class="g2">
+        <div class="field" id="f-mdose">
+          <label>Dosage <span class="req">*</span></label>
+          <input type="text" id="medDose" placeholder="e.g. 50mg" oninput="updateProgress()">
+          <div class="err-msg">Required</div>
+        </div>
+        <div class="field" id="f-mfreq">
+          <label>Frequency <span class="req">*</span></label>
+          <select id="medFreq" onchange="updateProgress()">
+            <option value="">— Select —</option>
+            <option>Once daily</option><option>Twice daily</option>
+            <option>Three times daily</option><option>As needed (PRN)</option><option>Weekly</option>
+          </select>
+          <div class="err-msg">Required</div>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="field" id="f-mcat">
+          <label>Category <span class="req">*</span></label>
+          <select id="medCat" onchange="updateProgress()">
+            <option value="">— Select —</option>
+            <option>Opioid</option><option>Benzodiazepine</option><option>Stimulant</option>
+            <option>Antibiotic</option><option>Antidepressant</option><option>Sedative</option>
+            <option>NSAID</option><option>Corticosteroid</option><option>Antipsychotic</option>
+            <option>Other Controlled</option>
+          </select>
+          <div class="err-msg">Required</div>
+        </div>
+        <div class="field" id="f-mrisk">
+          <label>Risk Level <span class="req">*</span></label>
+          <select id="medRisk" onchange="updateProgress()">
+            <option value="">— Select —</option>
+            <option value="low">🟢 Low</option>
+            <option value="medium">🟡 Medium</option>
+            <option value="high">🔴 High</option>
+          </select>
+          <div class="err-msg">Required</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Clinical Notes</label>
+        <textarea id="clinicalNotes" rows="3" placeholder="Observations, misuse history, symptoms, previous prescriptions…"></textarea>
+      </div>
+      <div id="cnicAlert" class="alert alert-warn" style="display:none">
+        ⚠️ <strong>CNIC required.</strong> Enter a valid 13-digit CNIC before proceeding.
+      </div>
+      <button class="btn btn-primary" onclick="proceedToRx()">Continue to Prescription Upload →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PHASE 3: PRESCRIPTION ========== -->
+<div class="phase" id="phase3">
+  <div class="card">
+    <div class="card-header">
+      <div class="phase-tag">Phase 03 — Prescription</div>
+      <div class="card-title">Upload Prescription</div>
+      <div class="card-sub">Attach the original prescription document</div>
+    </div>
+    <div class="card-body">
+      <div class="back-link" onclick="goTo(2)">← Back to Patient Info</div>
+      <div class="rx-preview" id="patientSummary"></div>
+
+      <div class="section-label" style="margin-top:22px">📋 Prescription Document</div>
+      <div class="file-zone" id="fileZone">
+        <input type="file" id="rxFile" accept=".pdf,.jpg,.jpeg,.png" onchange="handleFile(this)">
+        <div class="file-icon">📋</div>
+        <div class="file-label">
+          <strong>Click to upload</strong> or drag &amp; drop<br>
+          <span style="font-size:11px;color:var(--text3)">PDF, JPG, PNG — Max 5MB</span>
+        </div>
+        <div class="file-name" id="fileName"></div>
+      </div>
+
+      <div class="g2" style="margin-top:18px">
+        <div class="field" id="f-rxdate">
+          <label>Prescription Date <span class="req">*</span></label>
+          <input type="date" id="rxDate">
+          <div class="err-msg">Required</div>
+        </div>
+        <div class="field" id="f-docid">
+          <label>Doctor ID <span class="req">*</span></label>
+          <input type="text" id="docId" placeholder="PMC-12345">
+          <div class="err-msg">Required</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Hospital / Clinic</label>
+        <input type="text" id="hospital" placeholder="Name of hospital or clinic">
+      </div>
+
+      <div id="rxAlert" class="alert alert-danger" style="display:none">
+        ⚠️ Please upload a prescription and complete all required fields.
+      </div>
+      <div id="rxSuccess" class="alert alert-success" style="display:none">
+        ✅ Prescription uploaded successfully!
+      </div>
+      <button class="btn btn-danger" onclick="submitCase()" style="margin-top:4px">
+        🚨 Submit Case Report
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PHASE 4: DASHBOARD ========== -->
+<div class="phase" id="phase4">
+  <div class="card">
+    <div class="card-header">
+      <div class="phase-tag">Phase 04 — Analytics Dashboard</div>
+      <div class="card-title">Misuse &amp; Addiction Registry</div>
+      <div class="card-sub">Submitted cases, risk analysis &amp; medicine intelligence</div>
+    </div>
+    <div class="card-body">
+
+      <div class="user-bar">
+        <div class="user-avatar" id="dashAvatar">D</div>
+        <div>
+          <div class="user-name" id="dashNameDisplay">Dr. User</div>
+          <div class="user-role" id="dashRoleDisplay">Doctor</div>
+        </div>
+        <div class="spacer"></div>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
+
+      <div class="stats-grid" id="statsGrid"></div>
+
+      <!-- Mini Analytics Chart -->
+      <div class="mini-chart-wrap" id="miniChart"></div>
+
+      <div class="nav-tabs">
+        <div class="nav-tab active" onclick="showTab('all',this)">All Cases</div>
+        <div class="nav-tab" onclick="showTab('misuse',this)">🔴 Misuse</div>
+        <div class="nav-tab" onclick="showTab('addiction',this)">🟡 Addiction</div>
+        <div class="nav-tab" onclick="showTab('high',this)">⚡ High Risk</div>
+        <div class="nav-tab" onclick="showTab('db',this)">💊 Medicine DB</div>
+        <div class="nav-tab" onclick="showTab('analytics',this)">📊 Analytics</div>
+      </div>
+
+      <div id="caseTableWrap"></div>
+
+      <button class="btn btn-secondary" onclick="goTo(2)" style="margin-top:18px">
+        + Register New Case
+      </button>
+    </div>
+  </div>
+</div>
+
+</div>
+</main>
+
+<script>
+// ============================================================
+// MEDICINE DATABASE (200 entries)
+// ============================================================
+const MEDICINE_DB = [
+  {id:1,name:"Tramadol",cat:"Opioid Analgesic",misuse:"Abuse, Addiction, Non-prescription sale",risk:"high",ref:"Saleem et al., 2022"},
+  {id:2,name:"Codeine",cat:"Opioid (Cough Syrup)",misuse:"Abuse, Recreational, Addiction",risk:"high",ref:"ANF Reports; Springer, 2024"},
+  {id:3,name:"Dextromethorphan",cat:"Cough Suppressant",misuse:"Recreational Abuse",risk:"medium",ref:"ANF Reports; Springer, 2024"},
+  {id:4,name:"Alprazolam",cat:"Benzodiazepine",misuse:"Abuse, Addiction, Non-prescription",risk:"high",ref:"Chaudhry et al., 2022"},
+  {id:5,name:"Diazepam",cat:"Benzodiazepine",misuse:"Addiction, Overuse",risk:"high",ref:"Chaudhry et al., 2022"},
+  {id:6,name:"Clonazepam",cat:"Benzodiazepine",misuse:"Addiction",risk:"high",ref:"Psychiatry Studies"},
+  {id:7,name:"Lorazepam",cat:"Benzodiazepine",misuse:"Addiction",risk:"high",ref:"Psychiatry Studies"},
+  {id:8,name:"Nitrazepam",cat:"Benzodiazepine",misuse:"Sedative Abuse",risk:"high",ref:"Psychiatry Studies"},
+  {id:9,name:"Triazolam",cat:"Benzodiazepine",misuse:"Sedative Abuse",risk:"high",ref:"Psychiatry Studies"},
+  {id:10,name:"Zolpidem",cat:"Sedative-Hypnotic",misuse:"Abuse, Sleep Dependence",risk:"high",ref:"Chaudhry et al., 2022"},
+  {id:11,name:"Zopiclone",cat:"Sedative-Hypnotic",misuse:"Abuse, Dependence",risk:"high",ref:"Psychiatry Studies"},
+  {id:12,name:"Phenobarbital",cat:"Barbiturate",misuse:"Abuse, Dependence",risk:"high",ref:"Neurology Studies"},
+  {id:13,name:"Morphine",cat:"Opioid",misuse:"Abuse, Addiction",risk:"high",ref:"ANF Reports"},
+  {id:14,name:"Oxycodone",cat:"Opioid",misuse:"Abuse, Addiction",risk:"high",ref:"Pain Medicine Studies"},
+  {id:15,name:"Fentanyl",cat:"Opioid",misuse:"Abuse, Overdose Risk",risk:"high",ref:"Forensic Medicine Studies"},
+  {id:16,name:"Buprenorphine",cat:"Opioid",misuse:"Misuse in Detox",risk:"medium",ref:"Addiction Medicine"},
+  {id:17,name:"Methadone",cat:"Opioid",misuse:"Misuse in Treatment",risk:"high",ref:"Addiction Medicine"},
+  {id:18,name:"Pethidine",cat:"Opioid",misuse:"Abuse",risk:"high",ref:"Hospital Studies"},
+  {id:19,name:"Amphetamine",cat:"Stimulant",misuse:"Non-medical Use",risk:"high",ref:"ANF Reports"},
+  {id:20,name:"Methylphenidate",cat:"Stimulant",misuse:"Non-medical Use (Study Drug)",risk:"high",ref:"Psychiatry Studies"},
+  {id:21,name:"Modafinil",cat:"Stimulant",misuse:"Non-medical Use",risk:"medium",ref:"Psychiatry Studies"},
+  {id:22,name:"Ephedrine",cat:"Stimulant",misuse:"Recreational Abuse",risk:"high",ref:"ANF Reports"},
+  {id:23,name:"Pseudoephedrine",cat:"Decongestant",misuse:"Meth Precursor",risk:"high",ref:"ANF Reports"},
+  {id:24,name:"Ketamine",cat:"Dissociative",misuse:"Recreational Abuse",risk:"high",ref:"Forensic Studies"},
+  {id:25,name:"GHB",cat:"CNS Depressant",misuse:"Date Rape Drug",risk:"high",ref:"Forensic Studies"},
+  {id:26,name:"Cannabis (Medical)",cat:"Cannabinoid",misuse:"Recreational Misuse",risk:"high",ref:"ANF Reports"},
+  {id:27,name:"Dronabinol",cat:"Cannabinoid",misuse:"Recreational Misuse",risk:"medium",ref:"Pain Medicine Studies"},
+  {id:28,name:"Amoxicillin",cat:"Antibiotic",misuse:"Self-Medication, Overuse",risk:"medium",ref:"Khan et al., 2022"},
+  {id:29,name:"Azithromycin",cat:"Antibiotic",misuse:"Self-Medication (58% usage)",risk:"medium",ref:"Khan et al., 2022"},
+  {id:30,name:"Ciprofloxacin",cat:"Antibiotic",misuse:"Overuse, Self-Medication",risk:"medium",ref:"Khan et al., 2022"},
+  {id:31,name:"Metronidazole",cat:"Antibiotic",misuse:"Self-Medication",risk:"low",ref:"Khan et al., 2022"},
+  {id:32,name:"Ceftriaxone",cat:"Antibiotic",misuse:"Overuse",risk:"medium",ref:"Khan et al., 2022"},
+  {id:33,name:"Doxycycline",cat:"Antibiotic",misuse:"Overuse",risk:"low",ref:"Khan et al., 2022"},
+  {id:34,name:"Clindamycin",cat:"Antibiotic",misuse:"Overuse",risk:"medium",ref:"The Elgar Companion, 2025"},
+  {id:35,name:"Gentamicin",cat:"Antibiotic",misuse:"Overuse",risk:"medium",ref:"The Elgar Companion, 2025"},
+  {id:36,name:"Levofloxacin",cat:"Antibiotic",misuse:"Overuse",risk:"medium",ref:"The Elgar Companion, 2025"},
+  {id:37,name:"Clarithromycin",cat:"Antibiotic",misuse:"Overuse",risk:"low",ref:"The Elgar Companion, 2025"},
+  {id:38,name:"Co-amoxiclav",cat:"Antibiotic",misuse:"Overuse",risk:"medium",ref:"The Elgar Companion, 2025"},
+  {id:39,name:"Cefixime",cat:"Antibiotic",misuse:"Overuse",risk:"low",ref:"The Elgar Companion, 2025"},
+  {id:40,name:"Vancomycin",cat:"Antibiotic",misuse:"Overuse",risk:"medium",ref:"The Elgar Companion, 2025"},
+  {id:41,name:"Paracetamol",cat:"Analgesic",misuse:"Overdose, Self-Medication (93% usage)",risk:"medium",ref:"Khan et al., 2022"},
+  {id:42,name:"Aspirin",cat:"NSAID",misuse:"Self-Medication (69% usage), Reye's risk",risk:"medium",ref:"Khan et al., 2022"},
+  {id:43,name:"Ibuprofen",cat:"NSAID",misuse:"Self-Medication, Kidney Damage",risk:"medium",ref:"Khan et al., 2022"},
+  {id:44,name:"Diclofenac Sodium",cat:"NSAID",misuse:"Overuse, Gastric Risk",risk:"medium",ref:"General Practice"},
+  {id:45,name:"Mefenamic Acid",cat:"NSAID",misuse:"Self-Medication (Dysmenorrhea)",risk:"low",ref:"Gynecology Studies"},
+  {id:46,name:"Naproxen",cat:"NSAID",misuse:"Overuse",risk:"low",ref:"Rheumatology Studies"},
+  {id:47,name:"Ketorolac",cat:"NSAID",misuse:"Injection Overuse",risk:"medium",ref:"Emergency Medicine Studies"},
+  {id:48,name:"Celecoxib",cat:"COX-2 Inhibitor",misuse:"Overuse",risk:"low",ref:"Rheumatology Studies"},
+  {id:49,name:"Omeprazole",cat:"PPI",misuse:"Long-Term Misuse",risk:"low",ref:"Gastroenterology Reports"},
+  {id:50,name:"Esomeprazole",cat:"PPI",misuse:"Long-Term Misuse",risk:"low",ref:"Gastroenterology Reports"},
+  {id:51,name:"Pantoprazole",cat:"PPI",misuse:"Long-Term Misuse",risk:"low",ref:"Gastroenterology Reports"},
+  {id:52,name:"Ranitidine",cat:"H2 Blocker",misuse:"Overuse (Pre-recall)",risk:"low",ref:"General Practice"},
+  {id:53,name:"Famotidine",cat:"H2 Blocker",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:54,name:"Prednisolone",cat:"Corticosteroid",misuse:"Abuse, Sudden Stoppage",risk:"high",ref:"Endocrinology Studies"},
+  {id:55,name:"Prednisone",cat:"Corticosteroid",misuse:"Abuse, Sudden Stoppage",risk:"high",ref:"Endocrinology Studies"},
+  {id:56,name:"Dexamethasone",cat:"Corticosteroid",misuse:"Injection Overuse",risk:"medium",ref:"General Practice"},
+  {id:57,name:"Betamethasone",cat:"Corticosteroid",misuse:"Topical Misuse (Skin)",risk:"medium",ref:"Dermatology Studies"},
+  {id:58,name:"Hydrocortisone",cat:"Corticosteroid",misuse:"Topical Misuse",risk:"low",ref:"Dermatology Studies"},
+  {id:59,name:"Clobetasol",cat:"Corticosteroid",misuse:"Topical Misuse (Face)",risk:"high",ref:"Dermatology Studies"},
+  {id:60,name:"Mometasone",cat:"Corticosteroid",misuse:"Topical/Inhaler Misuse",risk:"medium",ref:"Pulmonology Studies"},
+  {id:61,name:"Fluticasone",cat:"Corticosteroid",misuse:"Inhaler Misuse (Asthma)",risk:"medium",ref:"Pulmonology Studies"},
+  {id:62,name:"Budesonide",cat:"Corticosteroid",misuse:"Inhaler Misuse",risk:"medium",ref:"Pulmonology Studies"},
+  {id:63,name:"Salbutamol",cat:"Bronchodilator",misuse:"Overuse (Reliance)",risk:"medium",ref:"Pulmonology Studies"},
+  {id:64,name:"Ipratropium",cat:"Bronchodilator",misuse:"Overuse",risk:"low",ref:"Pulmonology Studies"},
+  {id:65,name:"Theophylline",cat:"Bronchodilator",misuse:"Toxicity Risk",risk:"high",ref:"Pulmonology Studies"},
+  {id:66,name:"Cetirizine",cat:"Antihistamine",misuse:"Self-Medication (51% usage)",risk:"low",ref:"Khan et al., 2022"},
+  {id:67,name:"Loratadine",cat:"Antihistamine",misuse:"Self-Medication",risk:"low",ref:"Khan et al., 2022"},
+  {id:68,name:"Fexofenadine",cat:"Antihistamine",misuse:"Self-Medication",risk:"low",ref:"Khan et al., 2022"},
+  {id:69,name:"Chlorpheniramine",cat:"Antihistamine",misuse:"Overuse (Cold)",risk:"low",ref:"General Practice"},
+  {id:70,name:"Promethazine",cat:"Antihistamine",misuse:"Abuse (Purple Drank)",risk:"high",ref:"Forensic Toxicology Reports"},
+  {id:71,name:"Diphenhydramine",cat:"Antihistamine",misuse:"Abuse (Hallucinations)",risk:"high",ref:"Toxicology Reports"},
+  {id:72,name:"Metformin",cat:"Antidiabetic",misuse:"Misuse (Skipping/Overdose)",risk:"low",ref:"Endocrinology Studies"},
+  {id:73,name:"Glibenclamide",cat:"Antidiabetic",misuse:"Hypoglycemia Risk",risk:"medium",ref:"Endocrinology Studies"},
+  {id:74,name:"Glimepiride",cat:"Antidiabetic",misuse:"Misuse",risk:"medium",ref:"Endocrinology Studies"},
+  {id:75,name:"Sitagliptin",cat:"Antidiabetic",misuse:"Misuse",risk:"low",ref:"Endocrinology Studies"},
+  {id:76,name:"Insulin (Human)",cat:"Hormone",misuse:"Dose Misuse, Sharing",risk:"high",ref:"Endocrinology Studies"},
+  {id:77,name:"Insulin (Analog)",cat:"Hormone",misuse:"Dose Misuse",risk:"high",ref:"Endocrinology Studies"},
+  {id:78,name:"Levothyroxine",cat:"Thyroid Hormone",misuse:"Absorption Misuse",risk:"medium",ref:"Endocrinology Studies"},
+  {id:79,name:"Methimazole",cat:"Antithyroid",misuse:"Misuse",risk:"medium",ref:"Endocrinology Studies"},
+  {id:80,name:"Propylthiouracil",cat:"Antithyroid",misuse:"Misuse",risk:"medium",ref:"Endocrinology Studies"},
+  {id:81,name:"Amlodipine",cat:"Antihypertensive",misuse:"Skipping Doses",risk:"medium",ref:"Cardiology Studies"},
+  {id:82,name:"Nifedipine",cat:"Antihypertensive",misuse:"Crushing SR (Dangerous)",risk:"high",ref:"Cardiology Studies"},
+  {id:83,name:"Losartan",cat:"Antihypertensive",misuse:"Skipping",risk:"low",ref:"Cardiology Studies"},
+  {id:84,name:"Valsartan",cat:"Antihypertensive",misuse:"Skipping",risk:"low",ref:"Cardiology Studies"},
+  {id:85,name:"Enalapril",cat:"Antihypertensive",misuse:"Skipping, K+ Risk",risk:"medium",ref:"Cardiology Studies"},
+  {id:86,name:"Captopril",cat:"Antihypertensive",misuse:"Skipping",risk:"low",ref:"Cardiology Studies"},
+  {id:87,name:"Metoprolol",cat:"Beta-Blocker",misuse:"Abrupt Stoppage",risk:"high",ref:"Cardiology Studies"},
+  {id:88,name:"Propranolol",cat:"Beta-Blocker",misuse:"Abrupt Stoppage, Anxiety Misuse",risk:"high",ref:"Psychiatry Studies"},
+  {id:89,name:"Carvedilol",cat:"Beta-Blocker",misuse:"Abrupt Stoppage",risk:"high",ref:"Cardiology Studies"},
+  {id:90,name:"Atorvastatin",cat:"Statin",misuse:"Liver Monitoring Ignored",risk:"medium",ref:"Cardiology Studies"},
+  {id:91,name:"Rosuvastatin",cat:"Statin",misuse:"Liver Monitoring Ignored",risk:"medium",ref:"Cardiology Studies"},
+  {id:92,name:"Simvastatin",cat:"Statin",misuse:"Liver Monitoring Ignored",risk:"medium",ref:"Cardiology Studies"},
+  {id:93,name:"Clopidogrel",cat:"Antiplatelet",misuse:"Stopping Pre-Surgery",risk:"high",ref:"Cardiology Studies"},
+  {id:94,name:"Aspirin + Clopidogrel",cat:"Combination",misuse:"Bleeding Risk",risk:"high",ref:"Cardiology Studies"},
+  {id:95,name:"Warfarin",cat:"Anticoagulant",misuse:"INR Neglect, Interaction",risk:"high",ref:"Hematology Studies"},
+  {id:96,name:"Rivaroxaban",cat:"Anticoagulant",misuse:"Missed Doses",risk:"high",ref:"Hematology Studies"},
+  {id:97,name:"Apixaban",cat:"Anticoagulant",misuse:"Missed Doses",risk:"high",ref:"Hematology Studies"},
+  {id:98,name:"Heparin",cat:"Anticoagulant",misuse:"Injection Misuse",risk:"high",ref:"Hospital Studies"},
+  {id:99,name:"Digoxin",cat:"Cardiac Glycoside",misuse:"Toxicity (No Monitoring)",risk:"high",ref:"Cardiology Studies"},
+  {id:100,name:"Furosemide",cat:"Diuretic",misuse:"Electrolyte Imbalance",risk:"medium",ref:"Nephrology Studies"},
+  {id:101,name:"Spironolactone",cat:"Diuretic",misuse:"K+ Risk",risk:"medium",ref:"Nephrology Studies"},
+  {id:102,name:"Hydrochlorothiazide",cat:"Diuretic",misuse:"Electrolyte Imbalance",risk:"medium",ref:"Nephrology Studies"},
+  {id:103,name:"Phenytoin",cat:"Antiepileptic",misuse:"Abrupt Stoppage",risk:"high",ref:"Neurology Studies"},
+  {id:104,name:"Carbamazepine",cat:"Antiepileptic",misuse:"Abrupt Stoppage",risk:"high",ref:"Neurology Studies"},
+  {id:105,name:"Valproic Acid",cat:"Antiepileptic",misuse:"Abrupt Stoppage, Liver Risk",risk:"high",ref:"Neurology Studies"},
+  {id:106,name:"Levetiracetam",cat:"Antiepileptic",misuse:"Abrupt Stoppage",risk:"high",ref:"Neurology Studies"},
+  {id:107,name:"Lamotrigine",cat:"Antiepileptic",misuse:"Abrupt Stoppage",risk:"high",ref:"Neurology Studies"},
+  {id:108,name:"Lithium",cat:"Mood Stabilizer",misuse:"Toxicity (No Monitoring)",risk:"high",ref:"Psychiatry Studies"},
+  {id:109,name:"Fluoxetine",cat:"SSRI",misuse:"Abrupt Stoppage",risk:"medium",ref:"Psychiatry Studies"},
+  {id:110,name:"Sertraline",cat:"SSRI",misuse:"Abrupt Stoppage",risk:"medium",ref:"Psychiatry Studies"},
+  {id:111,name:"Escitalopram",cat:"SSRI",misuse:"Abrupt Stoppage",risk:"medium",ref:"Psychiatry Studies"},
+  {id:112,name:"Paroxetine",cat:"SSRI",misuse:"Abrupt Stoppage (Withdrawal)",risk:"high",ref:"Psychiatry Studies"},
+  {id:113,name:"Citalopram",cat:"SSRI",misuse:"Abrupt Stoppage",risk:"medium",ref:"Psychiatry Studies"},
+  {id:114,name:"Venlafaxine",cat:"SNRI",misuse:"Abrupt Stoppage (Severe)",risk:"high",ref:"Psychiatry Studies"},
+  {id:115,name:"Duloxetine",cat:"SNRI",misuse:"Abrupt Stoppage",risk:"medium",ref:"Psychiatry Studies"},
+  {id:116,name:"Mirtazapine",cat:"Antidepressant",misuse:"Abrupt Stoppage",risk:"medium",ref:"Psychiatry Studies"},
+  {id:117,name:"Trazodone",cat:"Antidepressant",misuse:"Sedative Misuse",risk:"medium",ref:"Psychiatry Studies"},
+  {id:118,name:"Amitriptyline",cat:"TCA",misuse:"Overdose Risk, Off-Label (Pain)",risk:"high",ref:"Pain Management Studies"},
+  {id:119,name:"Imipramine",cat:"TCA",misuse:"Overdose Risk",risk:"high",ref:"Psychiatry Studies"},
+  {id:120,name:"Nortriptyline",cat:"TCA",misuse:"Overdose Risk",risk:"high",ref:"Psychiatry Studies"},
+  {id:121,name:"Haloperidol",cat:"Antipsychotic",misuse:"Extrapyramidal Misuse",risk:"high",ref:"Psychiatry Studies"},
+  {id:122,name:"Risperidone",cat:"Antipsychotic",misuse:"Metabolic Misuse",risk:"medium",ref:"Psychiatry Studies"},
+  {id:123,name:"Olanzapine",cat:"Antipsychotic",misuse:"Weight Gain Neglect",risk:"medium",ref:"Psychiatry Studies"},
+  {id:124,name:"Quetiapine",cat:"Antipsychotic",misuse:"Sedative Abuse Potential",risk:"high",ref:"Psychiatry Studies"},
+  {id:125,name:"Clozapine",cat:"Antipsychotic",misuse:"Blood Monitoring Neglect",risk:"high",ref:"Psychiatry Studies"},
+  {id:126,name:"Methotrexate",cat:"DMARD",misuse:"Daily Dosing (Fatal)",risk:"high",ref:"Rheumatology Studies"},
+  {id:127,name:"Hydroxychloroquine",cat:"DMARD",misuse:"Retinopathy Risk, COVID Misuse",risk:"high",ref:"Rheumatology Studies"},
+  {id:128,name:"Sulfasalazine",cat:"DMARD",misuse:"Misuse",risk:"medium",ref:"Rheumatology Studies"},
+  {id:129,name:"Leflunomide",cat:"DMARD",misuse:"Misuse",risk:"medium",ref:"Rheumatology Studies"},
+  {id:130,name:"Allopurinol",cat:"Anti-gout",misuse:"Abrupt Start (Flare)",risk:"medium",ref:"Rheumatology Studies"},
+  {id:131,name:"Colchicine",cat:"Anti-gout",misuse:"Toxicity Risk",risk:"high",ref:"Rheumatology Studies"},
+  {id:132,name:"Alendronate",cat:"Bisphosphonate",misuse:"Incorrect Intake",risk:"medium",ref:"Orthopedics Studies"},
+  {id:133,name:"Ibandronate",cat:"Bisphosphonate",misuse:"Incorrect Intake",risk:"medium",ref:"Orthopedics Studies"},
+  {id:134,name:"Risedronate",cat:"Bisphosphonate",misuse:"Incorrect Intake",risk:"medium",ref:"Orthopedics Studies"},
+  {id:135,name:"Zoledronic Acid",cat:"Bisphosphonate",misuse:"Incorrect Intake",risk:"medium",ref:"Orthopedics Studies"},
+  {id:136,name:"Calcium Carbonate",cat:"Supplement",misuse:"Overuse (Kidney Stones)",risk:"low",ref:"Nephrology Studies"},
+  {id:137,name:"Calcium + D3",cat:"Supplement",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:138,name:"Vitamin D3",cat:"Supplement",misuse:"Megadose (Toxicity)",risk:"medium",ref:"Endocrinology Studies"},
+  {id:139,name:"Vitamin C",cat:"Supplement",misuse:"Megadose",risk:"low",ref:"Chaudhry et al., 2022"},
+  {id:140,name:"Folic Acid",cat:"Supplement",misuse:"Overuse",risk:"low",ref:"Chaudhry et al., 2022"},
+  {id:141,name:"Vitamin B12",cat:"Supplement",misuse:"Injection Abuse (Energy)",risk:"medium",ref:"Wellness Clinic Studies"},
+  {id:142,name:"Iron (Ferrous Sulfate)",cat:"Supplement",misuse:"Overdose (Toxicity)",risk:"high",ref:"Poison Control Centre"},
+  {id:143,name:"Multivitamins",cat:"Supplement",misuse:"Overuse (Placebo)",risk:"low",ref:"General Practice"},
+  {id:144,name:"Zinc Sulfate",cat:"Supplement",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:145,name:"ORS",cat:"Rehydration Salt",misuse:"Underuse (Diarrhea)",risk:"low",ref:"UNICEF Pakistan Reports"},
+  {id:146,name:"Loperamide",cat:"Antidiarrheal",misuse:"Self-Medication Misuse",risk:"medium",ref:"General Practice"},
+  {id:147,name:"Ondansetron",cat:"Antiemetic",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:148,name:"Metoclopramide",cat:"Antiemetic",misuse:"Overuse, Dystonia Risk",risk:"medium",ref:"General Practice"},
+  {id:149,name:"Domperidone",cat:"Antiemetic",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:150,name:"Hyoscine",cat:"Antispasmodic",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:151,name:"Dicyclomine",cat:"Antispasmodic",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:152,name:"Mebeverine",cat:"Antispasmodic",misuse:"Overuse",risk:"low",ref:"Gastroenterology Studies"},
+  {id:153,name:"Nitroglycerin",cat:"Nitrate",misuse:"Expiry Neglect",risk:"high",ref:"Cardiology Studies"},
+  {id:154,name:"Isosorbide Mononitrate",cat:"Nitrate",misuse:"Tolerance Misuse",risk:"medium",ref:"Cardiology Studies"},
+  {id:155,name:"Sildenafil",cat:"PDE5 Inhibitor",misuse:"Recreational Abuse",risk:"high",ref:"Urology Studies"},
+  {id:156,name:"Tadalafil",cat:"PDE5 Inhibitor",misuse:"Recreational Abuse",risk:"high",ref:"Urology Studies"},
+  {id:157,name:"Vardenafil",cat:"PDE5 Inhibitor",misuse:"Recreational Abuse",risk:"high",ref:"Urology Studies"},
+  {id:158,name:"Finasteride",cat:"5α-Reductase Inhibitor",misuse:"Side Effect Neglect",risk:"medium",ref:"Dermatology/Urology"},
+  {id:159,name:"Dutasteride",cat:"5α-Reductase Inhibitor",misuse:"Side Effect Neglect",risk:"medium",ref:"Dermatology/Urology"},
+  {id:160,name:"Tamsulosin",cat:"Alpha Blocker",misuse:"Dosing Misuse",risk:"low",ref:"Urology Studies"},
+  {id:161,name:"Oxybutynin",cat:"Anticholinergic",misuse:"Overactive Bladder Misuse",risk:"medium",ref:"Urology Studies"},
+  {id:162,name:"Solifenacin",cat:"Anticholinergic",misuse:"Overactive Bladder Misuse",risk:"low",ref:"Urology Studies"},
+  {id:163,name:"Baclofen",cat:"Muscle Relaxant",misuse:"Abuse Potential",risk:"high",ref:"Rehabilitation Studies"},
+  {id:164,name:"Methocarbamol",cat:"Muscle Relaxant",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:165,name:"Chlorzoxazone",cat:"Muscle Relaxant",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:166,name:"Naltrexone",cat:"Opioid Antagonist",misuse:"Misuse in Detox",risk:"medium",ref:"Addiction Medicine"},
+  {id:167,name:"Naloxone",cat:"Opioid Antagonist",misuse:"Misuse (Emergency)",risk:"medium",ref:"Emergency Medicine"},
+  {id:168,name:"Acetylcysteine",cat:"Mucolytic",misuse:"Overuse",risk:"low",ref:"Pulmonology Studies"},
+  {id:169,name:"Bromhexine",cat:"Mucolytic",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:170,name:"Guaifenesin",cat:"Expectorant",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:171,name:"Potassium Citrate",cat:"Urinary Alkalinizer",misuse:"Overuse",risk:"low",ref:"Urology Studies"},
+  {id:172,name:"Sodium Bicarbonate",cat:"Antacid",misuse:"Overuse (Milk-Alkali)",risk:"medium",ref:"Gastroenterology Studies"},
+  {id:173,name:"Aluminum Hydroxide",cat:"Antacid",misuse:"Overuse (Constipation)",risk:"low",ref:"Gastroenterology Studies"},
+  {id:174,name:"Magnesium Trisilicate",cat:"Antacid",misuse:"Overuse",risk:"low",ref:"Gastroenterology Studies"},
+  {id:175,name:"Simethicone",cat:"Anti-flatulent",misuse:"Overuse",risk:"low",ref:"Gastroenterology Studies"},
+  {id:176,name:"Lactulose",cat:"Laxative",misuse:"Overuse (Dependence)",risk:"medium",ref:"Gastroenterology Studies"},
+  {id:177,name:"Bisacodyl",cat:"Laxative",misuse:"Overuse (Dependence)",risk:"medium",ref:"Gastroenterology Studies"},
+  {id:178,name:"Senna",cat:"Laxative",misuse:"Overuse (Dependence)",risk:"medium",ref:"Gastroenterology Studies"},
+  {id:179,name:"Polyethylene Glycol",cat:"Laxative",misuse:"Overuse",risk:"low",ref:"Gastroenterology Studies"},
+  {id:180,name:"Clotrimazole",cat:"Antifungal",misuse:"Topical Misuse",risk:"low",ref:"Dermatology Studies"},
+  {id:181,name:"Miconazole",cat:"Antifungal",misuse:"Topical Misuse",risk:"low",ref:"Dermatology Studies"},
+  {id:182,name:"Ketoconazole",cat:"Antifungal",misuse:"Topical (Steroid Combo)",risk:"medium",ref:"Dermatology Studies"},
+  {id:183,name:"Fluconazole",cat:"Antifungal",misuse:"Oral Overuse",risk:"medium",ref:"Infectious Disease Studies"},
+  {id:184,name:"Terbinafine",cat:"Antifungal",misuse:"Topical Misuse",risk:"low",ref:"Dermatology Studies"},
+  {id:185,name:"Griseofulvin",cat:"Antifungal",misuse:"Long-Term Misuse",risk:"medium",ref:"Dermatology Studies"},
+  {id:186,name:"Acyclovir",cat:"Antiviral",misuse:"Overuse (Non-Herpes)",risk:"low",ref:"General Practice"},
+  {id:187,name:"Valacyclovir",cat:"Antiviral",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:188,name:"Oseltamivir",cat:"Antiviral",misuse:"Overuse (Flu)",risk:"low",ref:"Infectious Disease Studies"},
+  {id:189,name:"Albendazole",cat:"Anthelmintic",misuse:"Overuse (Routine)",risk:"low",ref:"General Practice"},
+  {id:190,name:"Mebendazole",cat:"Anthelmintic",misuse:"Overuse",risk:"low",ref:"General Practice"},
+  {id:191,name:"Chloroquine",cat:"Antimalarial",misuse:"Overuse (Prophylaxis)",risk:"medium",ref:"Infectious Disease Studies"},
+  {id:192,name:"Hydroxychloroquine (Antimalarial)",cat:"Antimalarial",misuse:"Overuse (COVID Misuse)",risk:"medium",ref:"Chaudhry et al., 2022"},
+  {id:193,name:"Artemether",cat:"Antimalarial",misuse:"Overuse",risk:"low",ref:"Infectious Disease Studies"},
+  {id:194,name:"Lumefantrine",cat:"Antimalarial",misuse:"Overuse",risk:"low",ref:"Infectious Disease Studies"},
+  {id:195,name:"Quinine",cat:"Antimalarial",misuse:"Toxicity Risk",risk:"high",ref:"Infectious Disease Studies"},
+  {id:196,name:"Ethambutol",cat:"Anti-TB",misuse:"Vision Risk (No Monitoring)",risk:"high",ref:"TB Control Programs"},
+  {id:197,name:"Isoniazid",cat:"Anti-TB",misuse:"Hepatotoxicity (No Monitoring)",risk:"high",ref:"TB Control Programs"},
+  {id:198,name:"Rifampicin",cat:"Anti-TB",misuse:"Hepatotoxicity (No Monitoring)",risk:"high",ref:"TB Control Programs"},
+  {id:199,name:"Pyrazinamide",cat:"Anti-TB",misuse:"Hepatotoxicity (No Monitoring)",risk:"high",ref:"TB Control Programs"},
+  {id:200,name:"Streptomycin",cat:"Anti-TB",misuse:"Ototoxicity",risk:"high",ref:"TB Control Programs"}
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let currentPhase = 1;
+let currentUser = null;
+let caseFile = null;
+let acIdx = -1;
+let users = [
+  { email: 'demo@drms.pk', pass: 'demo1234', name: 'Dr. Ahmed Ali', role: 'Doctor', initial: 'A' }
+];
+let cases = [
+  { id:'DR-001', patient:'Bilal Hussain', cnic:'35202-1234567-1', age:34, city:'Lahore', med:'Tramadol', dose:'100mg', freq:'Twice daily', cat:'Opioid', risk:'high', status:'Misuse', date:'2026-03-01', notes:'Multiple prescriptions obtained.' },
+  { id:'DR-002', patient:'Sana Malik', cnic:'35202-9876543-2', age:28, city:'Karachi', med:'Alprazolam', dose:'1mg', freq:'Three times daily', cat:'Benzodiazepine', risk:'medium', status:'Addiction', date:'2026-03-05', notes:'6-month dependency noted.' },
+  { id:'DR-003', patient:'Usman Tariq', cnic:'35202-4567890-3', age:45, city:'Islamabad', med:'Codeine', dose:'30mg', freq:'As needed (PRN)', cat:'Opioid', risk:'low', status:'Normal', date:'2026-03-08', notes:'Post-surgery, within limits.' },
+  { id:'DR-004', patient:'Ayesha Khan', cnic:'35202-1122334-4', age:22, city:'Faisalabad', med:'Diazepam', dose:'5mg', freq:'Once daily', cat:'Benzodiazepine', risk:'high', status:'Misuse', date:'2026-03-10', notes:'Non-prescribed source suspected.' },
+];
+
+// ============================================================
+// BACKGROUND ANIMATION
+// ============================================================
+function initBackground() {
+  const colors = ['rgba(0,207,255,0.3)', 'rgba(0,229,160,0.25)', 'rgba(155,93,229,0.25)', 'rgba(255,61,107,0.2)'];
+  const sizes = [6, 8, 10, 14, 18, 22];
+  for (let i = 0; i < 18; i++) {
+    const el = document.createElement('div');
+    el.className = 'molecule';
+    const s = sizes[Math.floor(Math.random() * sizes.length)];
+    const c = colors[Math.floor(Math.random() * colors.length)];
+    el.style.cssText = `
+      width:${s}px; height:${s}px;
+      left:${Math.random() * 100}vw;
+      border-color:${c};
+      animation-duration:${10 + Math.random() * 20}s;
+      animation-delay:${Math.random() * -20}s;
+      opacity:0.6;
+    `;
+    document.body.appendChild(el);
+  }
+  // Helix lines
+  for (let i = 0; i < 5; i++) {
+    const el = document.createElement('div');
+    el.className = 'helix-line';
+    el.style.cssText = `
+      left:${10 + i * 20}vw;
+      top:10vh; height:80vh;
+      animation-delay:${i * 0.8}s;
+    `;
+    document.body.appendChild(el);
+  }
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function toast(msg, icon = '✅') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-icon').textContent = icon;
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function goTo(phase) {
+  document.getElementById('phase' + currentPhase).classList.remove('active');
+  document.getElementById('phase' + phase).classList.add('active');
+  // Update step indicators
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById('step' + i);
+    if (i < phase) { el.className = 'step-item done'; }
+    else if (i === phase) { el.className = 'step-item active'; }
+    else { el.className = 'step-item'; }
+  }
+  currentPhase = phase;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (phase === 4) renderDashboard();
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+function switchAuth(m) {
+  document.getElementById('loginForm').style.display = m === 'login' ? 'block' : 'none';
+  document.getElementById('signupForm').style.display = m === 'signup' ? 'block' : 'none';
+  document.getElementById('loginTab').className = 'toggle-btn' + (m === 'login' ? ' active' : '');
+  document.getElementById('signupTab').className = 'toggle-btn' + (m === 'signup' ? ' active' : '');
+}
+
+function setErr(fid, on) {
+  const el = document.getElementById(fid);
+  if (!el) return;
+  el.classList.toggle('has-error', on);
+}
+
+function doLogin() {
+  const e = document.getElementById('loginEmail').value.trim();
+  const p = document.getElementById('loginPass').value;
+  let ok = true;
+  if (!e || !e.includes('@')) { setErr('f-email-login', true); ok = false; } else setErr('f-email-login', false);
+  if (!p) { setErr('f-pass-login', true); ok = false; } else setErr('f-pass-login', false);
+  if (!ok) return;
+  const u = users.find(u => u.email === e && u.pass === p);
+  if (!u) { document.getElementById('loginError').style.display = 'flex'; return; }
+  document.getElementById('loginError').style.display = 'none';
+  currentUser = u;
+  setUserUI();
+  toast('Welcome back, ' + u.name + '!');
+  goTo(2);
+}
+
+function doSignup() {
+  const fn = document.getElementById('signupFname').value.trim();
+  const ln = document.getElementById('signupLname').value.trim();
+  const em = document.getElementById('signupEmail').value.trim();
+  const ro = document.getElementById('signupRole').value;
+  const ps = document.getElementById('signupPass').value;
+  let ok = true;
+  setErr('f-fname', !fn); if (!fn) ok = false;
+  setErr('f-lname', !ln); if (!ln) ok = false;
+  setErr('f-semail', !em || !em.includes('@')); if (!em || !em.includes('@')) ok = false;
+  setErr('f-role', !ro); if (!ro) ok = false;
+  setErr('f-spass', ps.length < 8); if (ps.length < 8) ok = false;
+  if (!ok) return;
+  if (users.find(u => u.email === em)) {
+    document.getElementById('signupSuccess').style.display = 'flex';
+    document.getElementById('signupSuccess').textContent = '⚠️ Email already registered.';
+    document.getElementById('signupSuccess').className = 'alert alert-warn';
+    return;
+  }
+  users.push({ email: em, pass: ps, name: fn + ' ' + ln, role: ro, initial: fn[0].toUpperCase() });
+  document.getElementById('signupSuccess').style.display = 'flex';
+  document.getElementById('signupSuccess').textContent = '✅ Account created! Redirecting to login…';
+  document.getElementById('signupSuccess').className = 'alert alert-success';
+  setTimeout(() => {
+    document.getElementById('signupSuccess').style.display = 'none';
+    switchAuth('login');
+    document.getElementById('loginEmail').value = em;
+  }, 1800);
+}
+
+function setUserUI() {
+  const u = currentUser;
+  ['userAvatar', 'dashAvatar'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = u.initial || u.name[0]; });
+  ['userNameDisplay', 'dashNameDisplay'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = u.name; });
+  ['userRoleDisplay', 'dashRoleDisplay'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = u.role; });
+}
+
+function logout() {
+  currentUser = null;
+  toast('Logged out successfully.', '🔒');
+  goTo(1);
+}
+
+// ============================================================
+// AI MEDICINE SEARCH
+// ============================================================
+function aiSearch(val) {
+  const list = document.getElementById('acList');
+  if (!val || val.length < 2) {
+    list.classList.remove('show');
+    document.getElementById('aiResult').innerHTML = '<span style="color:var(--text3)">▸ Start typing a medicine name above.</span>';
+    return;
+  }
+  const q = val.toLowerCase();
+  const matches = MEDICINE_DB.filter(m => m.name.toLowerCase().includes(q)).slice(0, 8);
+  if (!matches.length) { list.classList.remove('show'); return; }
+  list.innerHTML = matches.map((m, i) => `
+    <div class="ac-item" data-idx="${i}" onclick="selectMed(${m.id})">
+      ${m.name} <span class="rtag ${m.risk}">${m.risk.toUpperCase()}</span>
+      <small>${m.cat}</small>
+    </div>`).join('');
+  list.classList.add('show');
+  acIdx = -1;
+}
+
+function acKeyNav(e) {
+  const items = document.querySelectorAll('.ac-item');
+  if (e.key === 'ArrowDown') { acIdx = Math.min(acIdx + 1, items.length - 1); }
+  else if (e.key === 'ArrowUp') { acIdx = Math.max(acIdx - 1, 0); }
+  else if (e.key === 'Enter' && acIdx >= 0) { items[acIdx].click(); return; }
+  else if (e.key === 'Escape') { document.getElementById('acList').classList.remove('show'); return; }
+  items.forEach((el, i) => el.classList.toggle('sel', i === acIdx));
+}
+
+function selectMed(id) {
+  const m = MEDICINE_DB.find(x => x.id === id);
+  if (!m) return;
+  document.getElementById('aiMedSearch').value = m.name;
+  document.getElementById('acList').classList.remove('show');
+  document.getElementById('medName').value = m.name;
+  const catMap = {
+    'Opioid Analgesic': 'Opioid', 'Opioid': 'Opioid', 'Opioid (Cough Syrup)': 'Opioid',
+    'Benzodiazepine': 'Benzodiazepine', 'Sedative-Hypnotic': 'Sedative',
+    'Stimulant': 'Stimulant', 'Antibiotic': 'Antibiotic', 'SSRI': 'Antidepressant',
+    'SNRI': 'Antidepressant', 'TCA': 'Antidepressant', 'Antidepressant': 'Antidepressant',
+    'Antipsychotic': 'Antipsychotic', 'NSAID': 'NSAID', 'COX-2 Inhibitor': 'NSAID',
+    'Corticosteroid': 'Corticosteroid', 'Barbiturate': 'Sedative',
+  };
+  const mapped = catMap[m.cat] || 'Other Controlled';
+  const catSel = document.getElementById('medCat');
+  for (let o of catSel.options) { if (o.value === mapped) { catSel.value = mapped; break; } }
+  document.getElementById('medRisk').value = m.risk;
+  updateProgress();
+  const icons = { high: '🔴', medium: '🟡', low: '🟢' };
+  const clz = { high: 'hl', medium: 'warn', low: 'ok' };
+  const labels = { high: 'HIGH RISK', medium: 'MODERATE RISK', low: 'LOW RISK' };
+  const advices = {
+    high: '⚠️ <strong class="hl">Immediate clinical review required.</strong> Flag for misuse/addiction monitoring and notify supervising authority.',
+    medium: '⚡ <strong class="warn">Monitor closely.</strong> Review dosage compliance and document usage patterns.',
+    low: '✅ <strong class="ok">Routine monitoring.</strong> Educate patient on correct usage and possible interactions.'
+  };
+  document.getElementById('aiResult').innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <span style="font-size:18px">${icons[m.risk]}</span>
+      <span class="${clz[m.risk]}" style="font-size:14px;font-weight:700">${m.name}</span>
+      <span class="rtag ${m.risk}">${labels[m.risk]}</span>
+    </div>
+    <div style="margin-bottom:6px"><span style="color:var(--text2);font-size:11px">CATEGORY:</span> <span style="color:var(--text)">${m.cat}</span></div>
+    <div style="margin-bottom:6px"><span style="color:var(--text2);font-size:11px">MISUSE PATTERN:</span> <span class="${clz[m.risk]}">${m.misuse}</span></div>
+    <div style="margin-bottom:6px"><span style="color:var(--text2);font-size:11px">REFERENCE:</span> <span style="font-size:11px;color:var(--text3)">${m.ref}</span></div>
+    <div style="margin-top:10px;padding:10px 12px;background:rgba(0,0,0,0.3);border-radius:8px;font-size:12px;color:var(--text2);border-left:3px solid var(--${m.risk==='high'?'red':m.risk==='medium'?'yellow':'green'})">
+      ${advices[m.risk]}
+    </div>`;
+}
+
+function syncMedName(val) {
+  const m = MEDICINE_DB.find(x => x.name.toLowerCase() === val.toLowerCase());
+  if (m) {
+    document.getElementById('medRisk').value = m.risk;
+    document.getElementById('aiResult').innerHTML = `<span style="color:var(--green);font-size:12px">✓ Found in database: <strong>${m.name}</strong> — ${m.cat} — <span class="rtag ${m.risk}">${m.risk.toUpperCase()}</span></span>`;
+  }
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.ac-wrap')) document.getElementById('acList').classList.remove('show');
+});
+
+// ============================================================
+// CNIC
+// ============================================================
+function formatCNIC(el) {
+  let v = el.value.replace(/\D/g, '');
+  if (v.length > 5) v = v.slice(0, 5) + '-' + v.slice(5);
+  if (v.length > 13) v = v.slice(0, 13) + '-' + v.slice(13);
+  el.value = v.slice(0, 15);
+  const b = document.getElementById('cnicBadge');
+  const valid = /^\d{5}-\d{7}-\d$/.test(el.value);
+  b.textContent = valid ? '✓ Valid' : (el.value || 'XXXXX-XXXXXXX-X');
+  b.className = 'cnic-badge' + (valid ? ' valid' : '');
+}
+function isCNICValid() { return /^\d{5}-\d{7}-\d$/.test(document.getElementById('cnicField').value); }
+
+// ============================================================
+// PROGRESS
+// ============================================================
+function updateProgress() {
+  const ids = ['patientName','patientAge','cnicField','patientGender','patientCity','medName','medDose','medFreq','medCat','medRisk'];
+  const filled = ids.filter(id => { const el = document.getElementById(id); return el && el.value.trim() !== ''; });
+  const pct = Math.round(filled.length / ids.length * 100);
+  document.getElementById('formProgress').style.width = pct + '%';
+  const el = document.getElementById('progressPct');
+  if (el) el.textContent = pct + '%';
+}
+
+// ============================================================
+// PROCEED TO RX
+// ============================================================
+function proceedToRx() {
+  const checks = [
+    ['patientName','f-pname'],['patientAge','f-page'],['patientGender','f-gender'],
+    ['patientCity','f-city'],['medName','f-mname'],['medDose','f-mdose'],
+    ['medFreq','f-mfreq'],['medCat','f-mcat'],['medRisk','f-mrisk']
+  ];
+  let ok = true;
+  checks.forEach(([id, fid]) => { const v = document.getElementById(id).value.trim(); setErr(fid, !v); if (!v) ok = false; });
+  if (!isCNICValid()) {
+    setErr('f-cnic', true);
+    document.getElementById('cnicAlert').style.display = 'flex';
+    document.getElementById('cnicField').focus();
+    ok = false;
+  } else {
+    setErr('f-cnic', false);
+    document.getElementById('cnicAlert').style.display = 'none';
+  }
+  if (!ok) return;
+  const risk = document.getElementById('medRisk').value;
+  const m = MEDICINE_DB.find(x => x.name.toLowerCase() === document.getElementById('medName').value.toLowerCase());
+  document.getElementById('patientSummary').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <span style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;font-family:'JetBrains Mono',monospace">Patient Summary</span>
+      <span style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--accent)">Pending Rx ●</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px">
+      <div><div style="color:var(--text2);font-size:10px;margin-bottom:3px;text-transform:uppercase;letter-spacing:1px">Name</div>${document.getElementById('patientName').value}</div>
+      <div><div style="color:var(--text2);font-size:10px;margin-bottom:3px;text-transform:uppercase;letter-spacing:1px">CNIC</div><span style="font-family:'JetBrains Mono',monospace;font-size:12px">${document.getElementById('cnicField').value}</span></div>
+      <div><div style="color:var(--text2);font-size:10px;margin-bottom:3px;text-transform:uppercase;letter-spacing:1px">Medicine</div>${document.getElementById('medName').value} — ${document.getElementById('medDose').value}</div>
+      <div><div style="color:var(--text2);font-size:10px;margin-bottom:3px;text-transform:uppercase;letter-spacing:1px">Risk</div><span class="badge badge-${risk==='high'?'high':risk==='medium'?'med':'low'}">${risk.toUpperCase()}</span>${m?`<span style="font-size:10px;color:var(--text3);display:block;margin-top:3px">DB #${m.id}</span>`:''}</div>
+    </div>`;
+  goTo(3);
+}
+
+// ============================================================
+// FILE UPLOAD
+// ============================================================
+function handleFile(input) {
+  if (input.files && input.files[0]) {
+    caseFile = input.files[0];
+    document.getElementById('fileZone').classList.add('uploaded');
+    document.getElementById('fileName').textContent = '📎 ' + caseFile.name;
+    const s = document.getElementById('rxSuccess');
+    s.style.display = 'flex';
+    toast('Prescription uploaded: ' + caseFile.name, '📋');
+    setTimeout(() => s.style.display = 'none', 2500);
+  }
+}
+
+// ============================================================
+// SUBMIT CASE
+// ============================================================
+function submitCase() {
+  const rxDate = document.getElementById('rxDate').value;
+  const docId = document.getElementById('docId').value.trim();
+  let ok = true;
+  if (!rxDate) { setErr('f-rxdate', true); ok = false; } else setErr('f-rxdate', false);
+  if (!docId) { setErr('f-docid', true); ok = false; } else setErr('f-docid', false);
+  if (!caseFile) { document.getElementById('rxAlert').style.display = 'flex'; ok = false; }
+  else document.getElementById('rxAlert').style.display = 'none';
+  if (!ok) return;
+  const risk = document.getElementById('medRisk').value;
+  const sm = { low: 'Normal', medium: 'Addiction', high: 'Misuse' };
+  const newCase = {
+    id: 'DR-' + String(cases.length + 1).padStart(3, '0'),
+    patient: document.getElementById('patientName').value,
+    cnic: document.getElementById('cnicField').value,
+    age: document.getElementById('patientAge').value,
+    city: document.getElementById('patientCity').value,
+    med: document.getElementById('medName').value,
+    dose: document.getElementById('medDose').value,
+    freq: document.getElementById('medFreq').value,
+    cat: document.getElementById('medCat').value,
+    risk, status: sm[risk],
+    date: rxDate,
+    notes: document.getElementById('clinicalNotes').value || '—'
+  };
+  cases.push(newCase);
+  // Reset
+  caseFile = null;
+  document.getElementById('fileZone').classList.remove('uploaded');
+  document.getElementById('fileName').textContent = '';
+  document.getElementById('rxFile').value = '';
+  ['patientName','patientAge','cnicField','patientGender','patientCity','medName','medDose','medFreq','medCat','medRisk','clinicalNotes','rxDate','docId','hospital'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('formProgress').style.width = '0%';
+  document.getElementById('progressPct').textContent = '0%';
+  document.getElementById('aiMedSearch').value = '';
+  document.getElementById('aiResult').innerHTML = '<span style="color:var(--text3)">▸ Start typing a medicine name above.</span>';
+  document.getElementById('cnicBadge').textContent = 'XXXXX-XXXXXXX-X';
+  document.getElementById('cnicBadge').className = 'cnic-badge';
+  toast('Case ' + newCase.id + ' submitted successfully!', '🚨');
+  goTo(4);
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const total = cases.length;
+  const misuse = cases.filter(c => c.status === 'Misuse').length;
+  const addic = cases.filter(c => c.status === 'Addiction').length;
+  const highRisk = cases.filter(c => c.risk === 'high').length;
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card info">
+      <div class="stat-glow"></div>
+      <div class="stat-num">${total}</div>
+      <div class="stat-label">Total Cases</div>
+    </div>
+    <div class="stat-card danger">
+      <div class="stat-glow"></div>
+      <div class="stat-num">${misuse}</div>
+      <div class="stat-label">Misuse Cases</div>
+    </div>
+    <div class="stat-card warn">
+      <div class="stat-glow"></div>
+      <div class="stat-num">${addic}</div>
+      <div class="stat-label">Addiction</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-glow"></div>
+      <div class="stat-num">200</div>
+      <div class="stat-label">Medicine DB</div>
+    </div>`;
+  // Mini bar chart by city
+  renderMiniChart();
+  showTab('all', document.querySelector('.nav-tab'));
+}
+
+function renderMiniChart() {
+  const cityCount = {};
+  cases.forEach(c => { cityCount[c.city] = (cityCount[c.city] || 0) + 1; });
+  const sorted = Object.entries(cityCount).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const max = Math.max(...sorted.map(x => x[1]));
+  const colors = ['var(--red)', 'var(--yellow)', 'var(--accent)', 'var(--green)', 'var(--purple)', 'var(--accent2)'];
+  document.getElementById('miniChart').innerHTML = `
+    <div class="mini-chart-title">📍 Cases by City</div>
+    <div class="chart-bar-wrap">
+      ${sorted.map(([city, count], i) => `
+        <div class="chart-bar-item">
+          <div class="chart-bar-label">${city}</div>
+          <div class="chart-bar-track">
+            <div class="chart-bar-fill" style="width:${Math.round(count/max*100)}%;background:${colors[i]}"></div>
+          </div>
+          <div class="chart-bar-val">${count}</div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function showTab(type, el) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  if (type === 'db') { renderMedDB(); return; }
+  if (type === 'analytics') { renderAnalytics(); return; }
+  let list = cases;
+  if (type === 'misuse') list = cases.filter(c => c.status === 'Misuse');
+  if (type === 'addiction') list = cases.filter(c => c.status === 'Addiction');
+  if (type === 'high') list = cases.filter(c => c.risk === 'high');
+  const rb = r => `<span class="badge badge-${r==='high'?'high':r==='medium'?'med':'low'}">${r.toUpperCase()}</span>`;
+  const sb = s => `<span class="badge ${s==='Misuse'?'badge-misuse':s==='Addiction'?'badge-addiction':'badge-normal'}">${s}</span>`;
+  const rows = list.length
+    ? list.map(c => `<tr>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent)">${c.id}</td>
+        <td>
+          <div style="font-weight:600">${c.patient}</div>
+          <div style="font-size:10px;color:var(--text2);font-family:'JetBrains Mono',monospace">${c.cnic}</div>
+          <div style="font-size:10px;color:var(--text3)">${c.city} · Age ${c.age}</div>
+        </td>
+        <td>
+          <div style="font-weight:500">${c.med}</div>
+          <div style="font-size:11px;color:var(--text2)">${c.dose} · ${c.freq}</div>
+        </td>
+        <td>${rb(c.risk)}</td>
+        <td>${sb(c.status)}</td>
+        <td style="font-size:11px;color:var(--text2);font-family:'JetBrains Mono',monospace">${c.date}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="6" style="text-align:center;color:var(--text2);padding:28px">No cases found.</td></tr>`;
+  document.getElementById('caseTableWrap').innerHTML = `
+    <div class="table-wrap">
+      <table class="med-table">
+        <thead><tr><th>ID</th><th>Patient</th><th>Medicine</th><th>Risk</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderMedDB() {
+  const searchVal = document.getElementById('dbSearch')?.value?.toLowerCase() || '';
+  let list = MEDICINE_DB;
+  if (searchVal) list = MEDICINE_DB.filter(m =>
+    m.name.toLowerCase().includes(searchVal) ||
+    m.cat.toLowerCase().includes(searchVal) ||
+    m.misuse.toLowerCase().includes(searchVal)
+  );
+  const rows = list.map(m => `<tr>
+    <td style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3)">${m.id}</td>
+    <td style="font-weight:600;font-size:13px">${m.name}</td>
+    <td style="font-size:11px;color:var(--text2)">${m.cat}</td>
+    <td style="font-size:11px">${m.misuse}</td>
+    <td><span class="rtag ${m.risk}">${m.risk.toUpperCase()}</span></td>
+  </tr>`).join('');
+  document.getElementById('caseTableWrap').innerHTML = `
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+      <input class="search-input" id="dbSearch" placeholder="Search 200 medicines…"
+        value="${searchVal}" oninput="renderMedDB()" style="flex:1">
+      <span style="font-size:12px;color:var(--text2);white-space:nowrap;font-family:'JetBrains Mono',monospace">${list.length} results</span>
+    </div>
+    <div class="table-wrap" style="max-height:400px;overflow-y:auto">
+      <table class="med-table">
+        <thead><tr><th>#</th><th>Medicine</th><th>Category</th><th>Misuse Pattern</th><th>Risk</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderAnalytics() {
+  const total = cases.length || 1;
+  const byRisk = {
+    high: cases.filter(c => c.risk === 'high').length,
+    medium: cases.filter(c => c.risk === 'medium').length,
+    low: cases.filter(c => c.risk === 'low').length,
+  };
+  const byStatus = {
+    Misuse: cases.filter(c => c.status === 'Misuse').length,
+    Addiction: cases.filter(c => c.status === 'Addiction').length,
+    Normal: cases.filter(c => c.status === 'Normal').length,
+  };
+  // Top medicines
+  const medCount = {};
+  cases.forEach(c => { medCount[c.med] = (medCount[c.med] || 0) + 1; });
+  const topMeds = Object.entries(medCount).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const maxMed = topMeds.length ? Math.max(...topMeds.map(x => x[1])) : 1;
+  document.getElementById('caseTableWrap').innerHTML = `
+    <div style="display:grid;gap:16px">
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px">
+        <div class="mini-chart-title">📊 Risk Distribution</div>
+        ${[['High Risk', byRisk.high, 'var(--red)'], ['Medium Risk', byRisk.medium, 'var(--yellow)'], ['Low Risk', byRisk.low, 'var(--green)']].map(([label, val, color]) => `
+          <div class="chart-bar-item">
+            <div class="chart-bar-label">${label}</div>
+            <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${Math.round(val/total*100)}%;background:${color}"></div></div>
+            <div class="chart-bar-val">${val}</div>
+          </div>`).join('')}
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px">
+        <div class="mini-chart-title">🏷️ Status Breakdown</div>
+        ${[['Misuse', byStatus.Misuse, 'var(--red)'], ['Addiction', byStatus.Addiction, 'var(--yellow)'], ['Normal', byStatus.Normal, 'var(--green)']].map(([label, val, color]) => `
+          <div class="chart-bar-item">
+            <div class="chart-bar-label">${label}</div>
+            <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${Math.round(val/total*100)}%;background:${color}"></div></div>
+            <div class="chart-bar-val">${val}</div>
+          </div>`).join('')}
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px">
+        <div class="mini-chart-title">💊 Top Reported Medicines</div>
+        ${topMeds.map(([name, count]) => `
+          <div class="chart-bar-item">
+            <div class="chart-bar-label" style="width:90px">${name.split(' ')[0]}</div>
+            <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${Math.round(count/maxMed*100)}%;background:var(--accent)"></div></div>
+            <div class="chart-bar-val">${count}</div>
+          </div>`).join('')}
+        ${topMeds.length === 0 ? '<div style="color:var(--text3);font-size:13px;text-align:center;padding:16px">Submit cases to see analytics</div>' : ''}
+      </div>
+      <div style="background:rgba(0,207,255,0.05);border:1px solid rgba(0,207,255,0.15);border-radius:12px;padding:16px;text-align:center">
+        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Database Coverage</div>
+        <div style="font-size:36px;font-weight:800;color:var(--accent);font-family:'JetBrains Mono',monospace">200</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:4px">Medicines monitored in Pakistan registry</div>
+      </div>
+    </div>`;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('load', () => {
+  initBackground();
+  // Hide splash after 1.8s
+  setTimeout(() => {
+    document.getElementById('splash').classList.add('hide');
+  }, 1800);
+});
+</script>
+</body>
+</html>
